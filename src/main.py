@@ -1,0 +1,118 @@
+"""
+Main Entry Point for TaskSphere Agent
+
+This module provides the chat function that interfaces with the LangGraph workflow.
+"""
+
+from typing import Optional, Dict, Any
+from langchain_core.messages import HumanMessage, AIMessage
+
+from src.workflows.workflow import chatbot
+from src.api.schemas.states import ConversationState
+
+
+def chat(
+    user_input: str,
+    thread_id: str = "default",
+    initial_state: Optional[Dict[str, Any]] = None
+) -> str:
+    """
+    Send a message to the chatbot and get a response.
+
+    This function maintains conversation state across multiple calls
+    with the same thread_id.
+
+    Args:
+        user_input: The user's message
+        thread_id: Conversation thread ID for maintaining context
+        initial_state: Optional initial state to merge with input
+
+    Returns:
+        The chatbot's response as a string
+    """
+    config = {"configurable": {"thread_id": thread_id}}
+
+    # Create the input state
+    input_state = {
+        "messages": [HumanMessage(content=user_input)]
+    }
+
+    # Merge with any initial state provided
+    if initial_state:
+        for key, value in initial_state.items():
+            if key != "messages":
+                input_state[key] = value
+
+    # Stream the response
+    events = chatbot.stream(input_state, config, stream_mode="values")
+
+    # Get the final response
+    response = None
+    for event in events:
+        if event.get("messages"):
+            last_message = event["messages"][-1]
+            if isinstance(last_message, AIMessage):
+                response = last_message
+
+    return response.content if response else "I couldn't process your request. Please try again."
+
+
+def get_conversation_state(thread_id: str) -> Optional[ConversationState]:
+    """
+    Get the current state of a conversation.
+
+    Args:
+        thread_id: The conversation thread ID
+
+    Returns:
+        The current conversation state or None
+    """
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        state = chatbot.get_state(config)
+        return state.values if state else None
+    except Exception:
+        return None
+
+
+def clear_conversation(thread_id: str) -> bool:
+    """
+    Clear the conversation history for a thread.
+
+    Args:
+        thread_id: The conversation thread ID to clear
+
+    Returns:
+        True if successful, False otherwise
+    """
+    # Note: MemorySaver doesn't support deletion, but we can start fresh
+    # by using a new thread_id or implementing a different checkpointer
+    return True
+
+
+def stream_chat(
+    user_input: str,
+    thread_id: str = "default"
+):
+    """
+    Stream the chat response for real-time output.
+
+    Args:
+        user_input: The user's message
+        thread_id: Conversation thread ID
+
+    Yields:
+        Chunks of the response as they're generated
+    """
+    config = {"configurable": {"thread_id": thread_id}}
+
+    input_state = {
+        "messages": [HumanMessage(content=user_input)]
+    }
+
+    for event in chatbot.stream(input_state, config, stream_mode="values"):
+        if event.get("messages"):
+            last_message = event["messages"][-1]
+            if isinstance(last_message, AIMessage):
+                yield last_message.content

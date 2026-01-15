@@ -1,0 +1,163 @@
+"""
+TaskSphere - Conversational Agent System
+
+A context-aware, decision-making conversational agent using LangGraph,
+LangChain, FastAPI, and OpenAI.
+
+This is the main entry point for the FastAPI application.
+"""
+
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
+
+from src.api.routes.api_routes import router as api_router
+from src.main import chat
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Lifespan context manager for startup/shutdown events.
+    """
+    # Startup
+    print("🚀 TaskSphere Agent Starting...")
+    print("=" * 50)
+    print("Available endpoints:")
+    print("  • POST /api/v1/chat - Send a message")
+    print("  • GET  /api/v1/chat/{session_id}/history - Get history")
+    print("  • DELETE /api/v1/chat/{session_id} - Clear session")
+    print("  • GET  /api/v1/health - Health check")
+    print("  • GET  /docs - Swagger UI")
+    print("=" * 50)
+
+    yield
+
+    # Shutdown
+    print("👋 TaskSphere Agent Shutting down...")
+
+
+# Create FastAPI application
+app = FastAPI(
+    title="TaskSphere Agent API",
+    description="""
+    ## TaskSphere - Conversational Agent System
+    
+    A context-aware, decision-making conversational agent that:
+    
+    - **Understands** free-text human messages
+    - **Remembers** context across conversations
+    - **Reasons** about next steps
+    - **Executes** tools when needed
+    - **Responds** naturally
+    
+    ### Key Capabilities
+    
+    - Find the best employee for a task
+    - Assign tasks to employees
+    - Track and update task status
+    - Answer questions about employees and tasks
+    
+    ### How It Works
+    
+    The agent uses a LangGraph workflow:
+    
+    1. **Understand** - Detect intent from message + context
+    2. **Plan** - Decide what action to take
+    3. **Execute** - Perform the action (tool call or chat)
+    4. **Respond** - Generate natural language response
+    
+    The same session_id maintains conversation context across messages.
+    """,
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Configure appropriately for production
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Include API router
+app.include_router(api_router)
+
+
+# Root endpoint
+@app.get("/")
+async def root():
+    """Root endpoint with API information."""
+    return {
+        "name": "TaskSphere Agent API",
+        "version": "1.0.0",
+        "description": "Context-aware, decision-making conversational agent",
+        "docs": "/docs",
+        "health": "/api/v1/health"
+    }
+
+
+# =============================================================================
+# CLI CHAT INTERFACE
+# =============================================================================
+
+def run_cli_chat():
+    """
+    Run an interactive CLI chat session.
+
+    This is useful for testing the agent locally.
+    """
+    print("🤖 TaskSphere Agent Started!")
+    print("=" * 50)
+    print("I can help you with:")
+    print("  • Finding the best employee for a task")
+    print("  • Assigning tasks to employees")
+    print("  • Tracking task status")
+    print("  • Answering questions about your team")
+    print("=" * 50)
+    print("Type 'quit' to exit\n")
+
+    session_id = "cli_session"
+
+    while True:
+        try:
+            user_input = input("You: ").strip()
+
+            if not user_input:
+                continue
+
+            if user_input.lower() in ['quit', 'exit', 'bye']:
+                print("👋 Goodbye!")
+                break
+
+            response = chat(user_input, session_id)
+            print(f"\n🤖 Assistant: {response}\n")
+
+        except KeyboardInterrupt:
+            print("\n👋 Goodbye!")
+            break
+        except Exception as e:
+            print(f"❌ Error: {str(e)}\n")
+
+
+# =============================================================================
+# MAIN ENTRY POINT
+# =============================================================================
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) > 1 and sys.argv[1] == "cli":
+        # Run CLI interface
+        run_cli_chat()
+    else:
+        # Run FastAPI server
+        uvicorn.run(
+            "app:app",
+            host="0.0.0.0",
+            port=8000,
+            reload=True
+        )
