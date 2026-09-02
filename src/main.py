@@ -1,23 +1,23 @@
 """
-Main Entry Point for TaskSphere Agent
+Main Entry Point for TaskSphere Agent (Async Version)
 
-This module provides the chat function that interfaces with the LangGraph workflow.
+This module provides the async chat functions that interface with the LangGraph workflow.
 """
 
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, AsyncGenerator
 from langchain_core.messages import HumanMessage, AIMessage
 
 from src.workflows.workflow import chatbot
 from src.api.schemas.states import ConversationState
 
 
-def chat(
+async def chat(
     user_input: str,
     thread_id: str = "default",
     initial_state: Optional[Dict[str, Any]] = None
 ) -> str:
     """
-    Send a message to the chatbot and get a response.
+    Send a message to the chatbot and get a response (async).
 
     This function maintains conversation state across multiple calls
     with the same thread_id.
@@ -43,12 +43,9 @@ def chat(
             if key != "messages":
                 input_state[key] = value
 
-    # Stream the response
-    events = chatbot.stream(input_state, config, stream_mode="values")
-
-    # Get the final response
+    # Stream the response asynchronously
     response = None
-    for event in events:
+    async for event in chatbot.astream(input_state, config, stream_mode="values"):
         if event.get("messages"):
             last_message = event["messages"][-1]
             if isinstance(last_message, AIMessage):
@@ -57,9 +54,9 @@ def chat(
     return response.content if response else "I couldn't process your request. Please try again."
 
 
-def get_conversation_state(thread_id: str) -> Optional[ConversationState]:
+async def get_conversation_state(thread_id: str) -> Optional[ConversationState]:
     """
-    Get the current state of a conversation.
+    Get the current state of a conversation (async).
 
     Args:
         thread_id: The conversation thread ID
@@ -70,15 +67,15 @@ def get_conversation_state(thread_id: str) -> Optional[ConversationState]:
     config = {"configurable": {"thread_id": thread_id}}
 
     try:
-        state = chatbot.get_state(config)
+        state = await chatbot.aget_state(config)
         return state.values if state else None
     except Exception:
         return None
 
 
-def clear_conversation(thread_id: str) -> bool:
+async def clear_conversation(thread_id: str) -> bool:
     """
-    Clear the conversation history for a thread.
+    Clear the conversation history for a thread (async).
 
     Args:
         thread_id: The conversation thread ID to clear
@@ -91,12 +88,12 @@ def clear_conversation(thread_id: str) -> bool:
     return True
 
 
-def stream_chat(
+async def stream_chat(
     user_input: str,
     thread_id: str = "default"
-):
+) -> AsyncGenerator[str, None]:
     """
-    Stream the chat response for real-time output.
+    Stream the chat response for real-time output (async generator).
 
     Args:
         user_input: The user's message
@@ -111,8 +108,32 @@ def stream_chat(
         "messages": [HumanMessage(content=user_input)]
     }
 
-    for event in chatbot.stream(input_state, config, stream_mode="values"):
+    async for event in chatbot.astream(input_state, config, stream_mode="values"):
         if event.get("messages"):
             last_message = event["messages"][-1]
             if isinstance(last_message, AIMessage):
                 yield last_message.content
+
+
+async def stream_chat_events(
+    user_input: str,
+    thread_id: str = "default"
+) -> AsyncGenerator[Dict[str, Any], None]:
+    """
+    Stream all events from the chat for debugging/monitoring (async generator).
+
+    Args:
+        user_input: The user's message
+        thread_id: Conversation thread ID
+
+    Yields:
+        Event dictionaries with node information and state updates
+    """
+    config = {"configurable": {"thread_id": thread_id}}
+
+    input_state = {
+        "messages": [HumanMessage(content=user_input)]
+    }
+
+    async for event in chatbot.astream(input_state, config, stream_mode="updates"):
+        yield event
