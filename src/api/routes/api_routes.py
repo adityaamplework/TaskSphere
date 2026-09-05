@@ -1,7 +1,8 @@
 """
-FastAPI Routes for TaskSphere Agent
+FastAPI Routes for TaskSphere Agent (Async Version)
 
 This module defines the REST API endpoints for the chat interface.
+All endpoints are fully async.
 """
 
 from typing import Optional, List
@@ -55,7 +56,7 @@ class StatusResponse(BaseModel):
 
 
 # =============================================================================
-# API ENDPOINTS
+# API ENDPOINTS (ALL ASYNC)
 # =============================================================================
 
 @router.post("/chat", response_model=ChatResponse)
@@ -75,7 +76,7 @@ async def send_chat_message(request: ChatRequest):
     ```
     """
     try:
-        response = chat(
+        response = await chat(
             user_input=request.message,
             thread_id=request.session_id
         )
@@ -104,7 +105,7 @@ async def get_conversation_history(session_id: str):
     - Any pending actions
     """
     try:
-        state = get_conversation_state(session_id)
+        state = await get_conversation_state(session_id)
 
         if not state:
             return ConversationHistoryResponse(
@@ -148,7 +149,7 @@ async def clear_session(session_id: str):
     - Pending actions
     """
     try:
-        success = clear_conversation(session_id)
+        success = await clear_conversation(session_id)
 
         return StatusResponse(
             success=success,
