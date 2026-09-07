@@ -1,8 +1,10 @@
 """
-Graph Nodes for TaskSphere Conversational Agent
+Graph Nodes for TaskSphere Conversational Agent (Async Version)
 
 These nodes form the processing pipeline:
 understand_user → planner → [action node] → response_generator
+
+All nodes are async for better performance and scalability.
 """
 
 import json
@@ -75,10 +77,10 @@ def _parse_json_response(response: str) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: UNDERSTAND USER
+# NODE: UNDERSTAND USER (ASYNC)
 # =============================================================================
 
-def understand_user(state: ConversationState) -> Dict[str, Any]:
+async def understand_user(state: ConversationState) -> Dict[str, Any]:
     """
     Understand the user's intent from their message and conversation context.
     This is the first node in the pipeline.
@@ -106,7 +108,7 @@ def understand_user(state: ConversationState) -> Dict[str, Any]:
         user_message=user_message
     )
 
-    response = llm.invoke([SystemMessage(content=prompt)])
+    response = await llm.ainvoke([SystemMessage(content=prompt)])
     result = _parse_json_response(response.content)
 
     # Extract entities and update context
@@ -129,10 +131,10 @@ def understand_user(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: PLANNER
+# NODE: PLANNER (ASYNC)
 # =============================================================================
 
-def planner(state: ConversationState) -> Dict[str, Any]:
+async def planner(state: ConversationState) -> Dict[str, Any]:
     """
     Decide what action to take based on the detected intent.
     Routes to the appropriate next node.
@@ -154,7 +156,7 @@ def planner(state: ConversationState) -> Dict[str, Any]:
         extracted_entities=json.dumps(state.get("context", {}))
     )
 
-    response = llm.invoke([SystemMessage(content=prompt)])
+    response = await llm.ainvoke([SystemMessage(content=prompt)])
     result = _parse_json_response(response.content)
 
     next_node = result.get("next_node", "chat")
@@ -188,10 +190,10 @@ def planner(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: RECOMMEND EMPLOYEE
+# NODE: RECOMMEND EMPLOYEE (ASYNC)
 # =============================================================================
 
-def recommend_employee(state: ConversationState) -> Dict[str, Any]:
+async def recommend_employee(state: ConversationState) -> Dict[str, Any]:
     """
     Find and recommend the best employee for a task.
     """
@@ -200,8 +202,8 @@ def recommend_employee(state: ConversationState) -> Dict[str, Any]:
         state.get("current_task", {}) or {}
     ).get("task_name", "the task")
 
-    # Use the tool to find best employee
-    result = find_best_employee_for_task.invoke({"task_name": task_name})
+    # Use the tool to find best employee (tools are sync, wrapped in async)
+    result = await find_best_employee_for_task.ainvoke({"task_name": task_name})
     result_data = json.loads(result)
 
     if result_data.get("found") and result_data.get("recommended"):
@@ -237,17 +239,17 @@ def recommend_employee(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: COMPARE EMPLOYEES
+# NODE: COMPARE EMPLOYEES (ASYNC)
 # =============================================================================
 
-def compare_employees(state: ConversationState) -> Dict[str, Any]:
+async def compare_employees(state: ConversationState) -> Dict[str, Any]:
     """
     Compare multiple employees for a task.
     """
     context = state.get("context", {}) or {}
 
     # Get all employees for comparison
-    result = get_all_employees.invoke({})
+    result = await get_all_employees.ainvoke({})
     result_data = json.loads(result)
 
     employees_to_compare = result_data.get("employees", [])
@@ -259,7 +261,7 @@ def compare_employees(state: ConversationState) -> Dict[str, Any]:
         employees_to_compare=json.dumps(employees_to_compare, indent=2)
     )
 
-    response = llm.invoke([SystemMessage(content=prompt)])
+    response = await llm.ainvoke([SystemMessage(content=prompt)])
 
     return {
         "last_tool_result": {
@@ -271,10 +273,10 @@ def compare_employees(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: HANDLE CONFIRMATION
+# NODE: HANDLE CONFIRMATION (ASYNC)
 # =============================================================================
 
-def handle_confirmation(state: ConversationState) -> Dict[str, Any]:
+async def handle_confirmation(state: ConversationState) -> Dict[str, Any]:
     """
     Handle user confirmation of a pending action.
     """
@@ -294,7 +296,7 @@ def handle_confirmation(state: ConversationState) -> Dict[str, Any]:
         user_message=last_message
     )
 
-    response = llm.invoke([SystemMessage(content=prompt)])
+    response = await llm.ainvoke([SystemMessage(content=prompt)])
     result = _parse_json_response(response.content)
 
     if result.get("is_confirmed", False):
@@ -302,7 +304,7 @@ def handle_confirmation(state: ConversationState) -> Dict[str, Any]:
         action_type = pending.get("action_type")
 
         if action_type == "assign":
-            assign_result = assign_task_to_employee.invoke({
+            assign_result = await assign_task_to_employee.ainvoke({
                 "task_name": pending.get("task_name", ""),
                 "employee_id": pending.get("employee_id", ""),
                 "employee_name": pending.get("employee_name", "")
@@ -324,10 +326,10 @@ def handle_confirmation(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: CANCEL ACTION
+# NODE: CANCEL ACTION (ASYNC)
 # =============================================================================
 
-def cancel_action(state: ConversationState) -> Dict[str, Any]:
+async def cancel_action(state: ConversationState) -> Dict[str, Any]:
     """
     Cancel a pending action.
     """
@@ -345,10 +347,10 @@ def cancel_action(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: EMPLOYEE INFO
+# NODE: EMPLOYEE INFO (ASYNC)
 # =============================================================================
 
-def get_employee_info(state: ConversationState) -> Dict[str, Any]:
+async def get_employee_info(state: ConversationState) -> Dict[str, Any]:
     """
     Get information about a specific employee.
     """
@@ -361,7 +363,7 @@ def get_employee_info(state: ConversationState) -> Dict[str, Any]:
         employee_name = current_emp.get("employee_name", "")
 
     if employee_name:
-        result = get_employee_by_name.invoke({"employee_name": employee_name})
+        result = await get_employee_by_name.ainvoke({"employee_name": employee_name})
         result_data = json.loads(result)
     else:
         result_data = {"error": "No employee specified"}
@@ -373,10 +375,10 @@ def get_employee_info(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: UPDATE TASK STATUS
+# NODE: UPDATE TASK STATUS (ASYNC)
 # =============================================================================
 
-def update_status_node(state: ConversationState) -> Dict[str, Any]:
+async def update_status_node(state: ConversationState) -> Dict[str, Any]:
     """
     Update the status of a task.
     """
@@ -386,11 +388,10 @@ def update_status_node(state: ConversationState) -> Dict[str, Any]:
     ).get("task_name", "")
 
     # Extract status from context/message
-    # This would need more sophisticated extraction
     new_status = context.get("requested_status", "in_progress")
 
     if task_name:
-        result = update_task_status.invoke({
+        result = await update_task_status.ainvoke({
             "task_name": task_name,
             "new_status": new_status
         })
@@ -405,10 +406,10 @@ def update_status_node(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: TASK INFO
+# NODE: TASK INFO (ASYNC)
 # =============================================================================
 
-def get_task_info(state: ConversationState) -> Dict[str, Any]:
+async def get_task_info(state: ConversationState) -> Dict[str, Any]:
     """
     Get information about a task.
     """
@@ -418,7 +419,7 @@ def get_task_info(state: ConversationState) -> Dict[str, Any]:
     ).get("task_name", "")
 
     if task_name:
-        result = get_task_status.invoke({"task_name": task_name})
+        result = await get_task_status.ainvoke({"task_name": task_name})
         result_data = json.loads(result)
     else:
         result_data = {"error": "No task specified"}
@@ -430,10 +431,10 @@ def get_task_info(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: CHAT (GENERAL RESPONSE)
+# NODE: CHAT (GENERAL RESPONSE) (ASYNC)
 # =============================================================================
 
-def chat_node(state: ConversationState) -> Dict[str, Any]:
+async def chat_node(state: ConversationState) -> Dict[str, Any]:
     """
     Handle general chat and unclear intents.
     """
@@ -448,7 +449,7 @@ def chat_node(state: ConversationState) -> Dict[str, Any]:
         if isinstance(msg, (HumanMessage, AIMessage)):
             formatted_messages.append(msg)
 
-    response = llm.invoke(formatted_messages)
+    response = await llm.ainvoke(formatted_messages)
 
     return {
         "messages": [response],
@@ -457,10 +458,10 @@ def chat_node(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: CLARIFY (ASK FOR CLARIFICATION)
+# NODE: CLARIFY (ASK FOR CLARIFICATION) (ASYNC)
 # =============================================================================
 
-def clarify_node(state: ConversationState) -> Dict[str, Any]:
+async def clarify_node(state: ConversationState) -> Dict[str, Any]:
     """
     Ask for clarification when intent is unclear.
     """
@@ -474,10 +475,10 @@ def clarify_node(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# NODE: RESPONSE GENERATOR
+# NODE: RESPONSE GENERATOR (ASYNC)
 # =============================================================================
 
-def response_generator(state: ConversationState) -> Dict[str, Any]:
+async def response_generator(state: ConversationState) -> Dict[str, Any]:
     """
     Generate a natural language response based on the action taken.
     """
@@ -498,7 +499,7 @@ def response_generator(state: ConversationState) -> Dict[str, Any]:
         pending_action=json.dumps(pending_action) if pending_action else "None"
     )
 
-    response = llm.invoke([SystemMessage(content=prompt)])
+    response = await llm.ainvoke([SystemMessage(content=prompt)])
 
     # If awaiting confirmation, add the confirmation prompt
     response_text = response.content
@@ -513,10 +514,10 @@ def response_generator(state: ConversationState) -> Dict[str, Any]:
 
 
 # =============================================================================
-# ASSIGN NODE (Sets up pending action)
+# ASSIGN NODE (Sets up pending action) (ASYNC)
 # =============================================================================
 
-def assign_node(state: ConversationState) -> Dict[str, Any]:
+async def assign_node(state: ConversationState) -> Dict[str, Any]:
     """
     Set up task assignment as a pending action requiring confirmation.
     """
@@ -531,7 +532,7 @@ def assign_node(state: ConversationState) -> Dict[str, Any]:
 
     # If we don't have an employee, try to find one
     if employee_name and not employee_id:
-        result = get_employee_by_name.invoke({"employee_name": employee_name})
+        result = await get_employee_by_name.ainvoke({"employee_name": employee_name})
         result_data = json.loads(result)
         if result_data.get("found"):
             emp = result_data.get("employee", {})
