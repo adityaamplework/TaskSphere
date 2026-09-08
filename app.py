@@ -1,12 +1,14 @@
 """
-TaskSphere - Conversational Agent System
+TaskSphere - Conversational Agent System (Async Version)
 
 A context-aware, decision-making conversational agent using LangGraph,
 LangChain, FastAPI, and OpenAI.
 
 This is the main entry point for the FastAPI application.
+All operations are fully async.
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -101,12 +103,12 @@ async def root():
 
 
 # =============================================================================
-# CLI CHAT INTERFACE
+# CLI CHAT INTERFACE (ASYNC)
 # =============================================================================
 
-def run_cli_chat():
+async def run_cli_chat_async():
     """
-    Run an interactive CLI chat session.
+    Run an interactive CLI chat session (async version).
 
     This is useful for testing the agent locally.
     """
@@ -124,7 +126,10 @@ def run_cli_chat():
 
     while True:
         try:
-            user_input = input("You: ").strip()
+            # Use asyncio-compatible input
+            user_input = await asyncio.get_event_loop().run_in_executor(
+                None, lambda: input("You: ").strip()
+            )
 
             if not user_input:
                 continue
@@ -133,7 +138,7 @@ def run_cli_chat():
                 print("👋 Goodbye!")
                 break
 
-            response = chat(user_input, session_id)
+            response = await chat(user_input, session_id)
             print(f"\n🤖 Assistant: {response}\n")
 
         except KeyboardInterrupt:
@@ -141,6 +146,11 @@ def run_cli_chat():
             break
         except Exception as e:
             print(f"❌ Error: {str(e)}\n")
+
+
+def run_cli_chat():
+    """Wrapper to run async CLI chat."""
+    asyncio.run(run_cli_chat_async())
 
 
 # =============================================================================
@@ -156,7 +166,7 @@ if __name__ == "__main__":
     else:
         # Run FastAPI server
         uvicorn.run(
-            "app:app",
+            "app:app", 
             host="0.0.0.0",
             port=8000,
             reload=True
