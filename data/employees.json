@@ -4,7 +4,12 @@
     "name": "Rahul Sharma",
     "email": "rahul.sharma@company.com",
     "role": "Senior Developer",
-    "skills": ["Python", "API Development", "System Design", "Payment Systems"],
+    "skills": [
+      "Python",
+      "API Development",
+      "System Design",
+      "Payment Systems"
+    ],
     "workload": 45,
     "performance_rating": 4.5,
     "department": "Engineering",
@@ -15,7 +20,12 @@
     "name": "Amit Kumar",
     "email": "amit.kumar@company.com",
     "role": "Software Developer",
-    "skills": ["JavaScript", "React", "Node.js", "API Development"],
+    "skills": [
+      "JavaScript",
+      "React",
+      "Node.js",
+      "API Development"
+    ],
     "workload": 60,
     "performance_rating": 4.0,
     "department": "Engineering",
@@ -26,8 +36,13 @@
     "name": "Priya Patel",
     "email": "priya.patel@company.com",
     "role": "DevOps Engineer",
-    "skills": ["Kubernetes", "Docker", "CI/CD", "Cloud Infrastructure"],
-    "workload": 35,
+    "skills": [
+      "Kubernetes",
+      "Docker",
+      "CI/CD",
+      "Cloud Infrastructure"
+    ],
+    "workload": 50,
     "performance_rating": 4.8,
     "department": "Operations",
     "availability": "available"
@@ -37,7 +52,12 @@
     "name": "Neha Gupta",
     "email": "neha.gupta@company.com",
     "role": "Data Scientist",
-    "skills": ["Python", "Machine Learning", "Data Analysis", "SQL"],
+    "skills": [
+      "Python",
+      "Machine Learning",
+      "Data Analysis",
+      "SQL"
+    ],
     "workload": 70,
     "performance_rating": 4.2,
     "department": "Data Science",
@@ -48,7 +68,12 @@
     "name": "Vikram Singh",
     "email": "vikram.singh@company.com",
     "role": "Backend Developer",
-    "skills": ["Java", "Spring Boot", "Microservices", "Payment Systems"],
+    "skills": [
+      "Java",
+      "Spring Boot",
+      "Microservices",
+      "Payment Systems"
+    ],
     "workload": 55,
     "performance_rating": 3.9,
     "department": "Engineering",
@@ -59,8 +84,13 @@
     "name": "Ananya Roy",
     "email": "ananya.roy@company.com",
     "role": "Full Stack Developer",
-    "skills": ["Python", "Django", "React", "PostgreSQL"],
-    "workload": 40,
+    "skills": [
+      "Python",
+      "Django",
+      "React",
+      "PostgreSQL"
+    ],
+    "workload": 70,
     "performance_rating": 4.3,
     "department": "Engineering",
     "availability": "available"
