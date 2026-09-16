@@ -15,3 +15,8 @@ DATABASE_PATH = os.getenv("DATABASE_PATH", "data/conversations.db")
 
 # Session Configuration
 SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", "30"))
+
+# CORS & Logging Configuration
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
+ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(",") if o.strip()] or ["*"]
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
