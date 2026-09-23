@@ -15,7 +15,12 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 from src.api.routes.api_routes import router as api_router
+from src.configs.config import ALLOWED_ORIGINS
+from src.configs.logging_config import configure_logging, get_logger
 from src.main import chat
+
+configure_logging()
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
@@ -24,6 +29,7 @@ async def lifespan(app: FastAPI):
     Lifespan context manager for startup/shutdown events.
     """
     # Startup
+    logger.info("TaskSphere Agent Starting...")
     print("🚀 TaskSphere Agent Starting...")
     print("=" * 50)
     print("Available endpoints:")
@@ -79,7 +85,7 @@ app = FastAPI(
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
