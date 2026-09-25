@@ -10,7 +10,9 @@ All operations are fully async.
 
 import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from src.core.exceptions import TaskSphereError
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
@@ -90,6 +92,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(TaskSphereError)
+async def tasksphere_exception_handler(request: Request, exc: TaskSphereError):
+    logger.warning("Domain error [%s] on %s: %s", exc.code, request.url.path, exc.message)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": exc.code, "detail": exc.message},
+    )
+
 
 # Include API router
 app.include_router(api_router)
