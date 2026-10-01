@@ -2,11 +2,16 @@
 
 import json
 import os
+import uuid
+from datetime import datetime
 from typing import List, Optional
 
 DEFAULT_DATA_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data"
 )
+
+VALID_STATUSES = ("pending", "assigned", "in_progress", "review", "completed", "cancelled")
+VALID_PRIORITIES = ("low", "medium", "high", "urgent")
 
 
 class TaskService:
@@ -60,3 +65,63 @@ class TaskService:
             if task.get("id") == task_id:
                 return task
         return None
+
+    def create_task(
+        self,
+        name: str,
+        assigned_to: Optional[str] = None,
+        assigned_to_name: Optional[str] = None,
+        priority: str = "medium",
+        status: Optional[str] = None,
+    ) -> dict:
+        """Create and persist a new task record."""
+        tasks = self.load_tasks()
+        now = datetime.now().isoformat()
+        resolved_status = status or ("assigned" if assigned_to else "pending")
+        new_task = {
+            "id": str(uuid.uuid4())[:8],
+            "name": name.strip(),
+            "assigned_to": assigned_to,
+            "assigned_to_name": assigned_to_name,
+            "status": resolved_status.lower(),
+            "priority": priority.lower(),
+            "created_at": now,
+            "updated_at": now,
+        }
+        tasks.append(new_task)
+        self.save_tasks(tasks)
+        return new_task
+
+    def update_task(
+        self,
+        task_id: str,
+        status: Optional[str] = None,
+        priority: Optional[str] = None,
+        assigned_to: Optional[str] = None,
+        assigned_to_name: Optional[str] = None,
+    ) -> Optional[dict]:
+        """Update fields on an existing task by ID."""
+        tasks = self.load_tasks()
+        for task in tasks:
+            if task.get("id") == task_id:
+                if status is not None:
+                    task["status"] = status.lower()
+                if priority is not None:
+                    task["priority"] = priority.lower()
+                if assigned_to is not None:
+                    task["assigned_to"] = assigned_to
+                if assigned_to_name is not None:
+                    task["assigned_to_name"] = assigned_to_name
+                task["updated_at"] = datetime.now().isoformat()
+                self.save_tasks(tasks)
+                return task
+        return None
+
+    def delete_task(self, task_id: str) -> bool:
+        """Delete a task by ID. Returns True if removed."""
+        tasks = self.load_tasks()
+        remaining = [t for t in tasks if t.get("id") != task_id]
+        if len(remaining) == len(tasks):
+            return False
+        self.save_tasks(remaining)
+        return True
