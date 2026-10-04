@@ -65,3 +65,44 @@ class EmployeeService:
             if emp.get("id") == employee_id:
                 return emp
         return None
+
+    def adjust_workload(self, employee_id: str, delta: int) -> Optional[dict]:
+        """Adjust an employee's workload clamped between 0 and 100."""
+        employees = self.load_employees()
+        for emp in employees:
+            if emp.get("id") == employee_id:
+                current = int(emp.get("workload", 0))
+                new_val = max(0, min(100, current + delta))
+                emp["workload"] = new_val
+                emp["availability"] = "busy" if new_val >= 85 else "available"
+                self.save_employees(employees)
+                return emp
+        return None
+
+    def recommend_for_task(
+        self, task_name: str, required_skills: Optional[List[str]] = None
+    ) -> List[dict]:
+        """Score and rank employees based on skills, workload, availability, and rating."""
+        employees = self.load_employees()
+        keywords = [w.lower() for w in task_name.split() if len(w) > 2]
+        scored = []
+        for emp in employees:
+            score = 100.0
+            workload = emp.get("workload", 50)
+            score -= workload * 0.5
+            if emp.get("availability", "available").lower() != "available":
+                score -= 25.0
+
+            emp_skills = [s.lower() for s in emp.get("skills", [])]
+            if required_skills:
+                matches = sum(1 for s in required_skills if s.lower() in emp_skills)
+                score += matches * 20.0
+            elif keywords:
+                matches = sum(1 for kw in keywords if any(kw in sk for sk in emp_skills))
+                score += matches * 10.0
+
+            score += emp.get("performance_rating", 3.0) * 5.0
+            scored.append({**emp, "match_score": round(score, 1)})
+
+        scored.sort(key=lambda x: x["match_score"], reverse=True)
+        return scored
