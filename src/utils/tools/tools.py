@@ -23,8 +23,12 @@ def _load_employees() -> List[dict]:
     """Load employees from JSON file."""
     employees_file = os.path.join(DATA_DIR, "employees.json")
     if os.path.exists(employees_file):
-        with open(employees_file, "r") as f:
-            return json.load(f)
+        try:
+            with open(employees_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except (json.JSONDecodeError, OSError):
+            return []
     return []
 
 
@@ -32,8 +36,12 @@ def _load_tasks() -> List[dict]:
     """Load tasks from JSON file."""
     tasks_file = os.path.join(DATA_DIR, "tasks.json")
     if os.path.exists(tasks_file):
-        with open(tasks_file, "r") as f:
-            return json.load(f)
+        try:
+            with open(tasks_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except (json.JSONDecodeError, OSError):
+            return []
     return []
 
 
