@@ -15,42 +15,34 @@ import os
 # DATA PATH
 # =============================================================================
 
+from src.services.employee_service import EmployeeService
+from src.services.task_service import TaskService
+
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(
     os.path.dirname(os.path.dirname(__file__)))), "data")
 
 
+def _get_employee_service() -> EmployeeService:
+    return EmployeeService(DATA_DIR)
+
+
+def _get_task_service() -> TaskService:
+    return TaskService(DATA_DIR)
+
+
 def _load_employees() -> List[dict]:
     """Load employees from JSON file."""
-    employees_file = os.path.join(DATA_DIR, "employees.json")
-    if os.path.exists(employees_file):
-        try:
-            with open(employees_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                return data if isinstance(data, list) else []
-        except (json.JSONDecodeError, OSError):
-            return []
-    return []
+    return _get_employee_service().load_employees()
 
 
 def _load_tasks() -> List[dict]:
     """Load tasks from JSON file."""
-    tasks_file = os.path.join(DATA_DIR, "tasks.json")
-    if os.path.exists(tasks_file):
-        try:
-            with open(tasks_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                return data if isinstance(data, list) else []
-        except (json.JSONDecodeError, OSError):
-            return []
-    return []
+    return _get_task_service().load_tasks()
 
 
 def _save_tasks(tasks: List[dict]) -> None:
     """Save tasks to JSON file."""
-    tasks_file = os.path.join(DATA_DIR, "tasks.json")
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(tasks_file, "w") as f:
-        json.dump(tasks, f, indent=2)
+    _get_task_service().save_tasks(tasks)
 
 
 # =============================================================================
