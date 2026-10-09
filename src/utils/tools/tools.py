@@ -115,32 +115,11 @@ def find_best_employee_for_task(task_name: str, required_skills: Optional[List[s
     if not employees:
         return json.dumps({"error": "No employees available", "found": False})
 
-    # Score each employee
-    scored_employees = []
-    for emp in employees:
-        score = 100  # Base score
-
-        # Deduct points for high workload
-        workload = emp.get("workload", 50)
-        score -= workload * 0.5
-
-        # Add points for matching skills
-        if required_skills:
-            emp_skills = [s.lower() for s in emp.get("skills", [])]
-            matching_skills = sum(
-                1 for s in required_skills if s.lower() in emp_skills)
-            score += matching_skills * 20
-
-        # Add points for performance rating
-        score += emp.get("performance_rating", 3) * 5
-
-        scored_employees.append({
-            **emp,
-            "match_score": round(score, 1)
-        })
-
-    # Sort by score
-    scored_employees.sort(key=lambda x: x["match_score"], reverse=True)
+    # Score each employee via EmployeeService (includes availability & keyword matching)
+    scored_employees = _get_employee_service().recommend_for_task(
+        task_name=task_name,
+        required_skills=required_skills,
+    )
 
     best_match = scored_employees[0]
     alternatives = scored_employees[1:3] if len(scored_employees) > 1 else []
