@@ -166,15 +166,8 @@ def assign_task_to_employee(task_name: str, employee_id: str, employee_name: str
     tasks.append(new_task)
     _save_tasks(tasks)
 
-    # Update employee workload
-    employees = _load_employees()
-    for emp in employees:
-        if emp["id"] == employee_id:
-            emp["workload"] = min(100, emp.get("workload", 0) + 15)
-
-    employees_file = os.path.join(DATA_DIR, "employees.json")
-    with open(employees_file, "w") as f:
-        json.dump(employees, f, indent=2)
+    # Update employee workload safely (clamped 0..100)
+    _get_employee_service().adjust_workload(employee_id, 15)
 
     return json.dumps({
         "success": True,
@@ -237,6 +230,10 @@ def update_task_status(task_name: str, new_status: str) -> str:
             task["status"] = new_status.lower()
             task["updated_at"] = datetime.now().isoformat()
             _save_tasks(tasks)
+            if new_status.lower() in ("completed", "cancelled") and old_status not in ("completed", "cancelled"):
+                emp_id = task.get("assigned_to")
+                if emp_id:
+                    _get_employee_service().adjust_workload(emp_id, -15)
             return json.dumps({
                 "success": True,
                 "message": f"Task '{task['name']}' status updated from '{old_status}' to '{new_status}'",
