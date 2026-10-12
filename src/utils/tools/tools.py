@@ -268,6 +268,37 @@ def get_all_tasks(status_filter: Optional[str] = None) -> str:
 # TOOL COLLECTION
 # =============================================================================
 
+@tool
+def unassign_task(task_name: str) -> str:
+    """
+    Unassign a task from its current employee and revert status to pending.
+
+    Args:
+        task_name: Name of the task to unassign
+    """
+    from datetime import datetime
+
+    tasks = _load_tasks()
+    name_lower = task_name.lower()
+    for task in tasks:
+        if name_lower in task.get("name", "").lower():
+            prev_emp_id = task.get("assigned_to")
+            prev_emp_name = task.get("assigned_to_name")
+            task["assigned_to"] = None
+            task["assigned_to_name"] = None
+            task["status"] = "pending"
+            task["updated_at"] = datetime.now().isoformat()
+            _save_tasks(tasks)
+            if prev_emp_id:
+                _get_employee_service().adjust_workload(prev_emp_id, -15)
+            return json.dumps({
+                "success": True,
+                "message": f"Task '{task['name']}' unassigned from {prev_emp_name or 'employee'}",
+                "task": task,
+            })
+    return json.dumps({"error": f"No task found matching '{task_name}'", "success": False})
+
+
 # All available tools
 ALL_TOOLS = [
     get_all_employees,
@@ -275,6 +306,7 @@ ALL_TOOLS = [
     get_employee_by_name,
     find_best_employee_for_task,
     assign_task_to_employee,
+    unassign_task,
     get_task_status,
     update_task_status,
     get_all_tasks
