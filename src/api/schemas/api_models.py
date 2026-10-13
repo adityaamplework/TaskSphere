@@ -45,3 +45,29 @@ class EmployeeResponse(BaseModel):
     workload: int = 0
     performance_rating: float = 0.0
     availability: str = "available"
+
+
+class TaskListResponse(BaseModel):
+    """Paginated task list response."""
+    tasks: List[TaskResponse]
+    total: int
+
+
+class EmployeeListResponse(BaseModel):
+    """Employee directory response."""
+    employees: List[EmployeeResponse]
+    total: int
+
+
+class RecommendationRequest(BaseModel):
+    """Request for employee recommendation."""
+    task_name: str = Field(..., min_length=2, max_length=200)
+    required_skills: List[str] = Field(default_factory=list)
+
+
+class SystemStatsResponse(BaseModel):
+    """Aggregate dashboard metrics."""
+    total_tasks: int
+    total_employees: int
+    tasks_by_status: dict
+    average_workload: float
