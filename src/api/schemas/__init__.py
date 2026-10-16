@@ -1,17 +1,35 @@
-"""TaskSphere API Schemas"""
+"""Schema package exports."""
 
 from src.api.schemas.states import (
-    ConversationState,
     AgentState,
+    ConversationState,
+    EmployeeContext,
     PendingAction,
     TaskContext,
-    EmployeeContext
+)
+from src.api.schemas.api_models import (
+    EmployeeListResponse,
+    EmployeeResponse,
+    RecommendationRequest,
+    SystemStatsResponse,
+    TaskCreateRequest,
+    TaskListResponse,
+    TaskResponse,
+    TaskUpdateRequest,
 )
 
 __all__ = [
-    "ConversationState",
     "AgentState",
+    "ConversationState",
+    "EmployeeContext",
     "PendingAction",
     "TaskContext",
-    "EmployeeContext"
+    "EmployeeListResponse",
+    "EmployeeResponse",
+    "RecommendationRequest",
+    "SystemStatsResponse",
+    "TaskCreateRequest",
+    "TaskListResponse",
+    "TaskResponse",
+    "TaskUpdateRequest",
 ]
