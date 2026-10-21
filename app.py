@@ -16,7 +16,7 @@ from src.core.exceptions import TaskSphereError
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
-from src.api.routes.api_routes import router as api_router
+from src.api.routes import chat_router as api_router, task_router, employee_router, stats_router
 from src.configs.config import ALLOWED_ORIGINS
 from src.configs.logging_config import configure_logging, get_logger
 from src.main import chat
@@ -104,6 +104,9 @@ async def tasksphere_exception_handler(request: Request, exc: TaskSphereError):
 
 # Include API router
 app.include_router(api_router)
+app.include_router(task_router)
+app.include_router(employee_router)
+app.include_router(stats_router)
 
 
 # Root endpoint
