@@ -19,13 +19,25 @@ router = APIRouter(prefix="/api/v1", tags=["chat"])
 # REQUEST/RESPONSE MODELS
 # =============================================================================
 
+from pydantic import field_validator
+
+
 class ChatRequest(BaseModel):
     """Request model for chat endpoint."""
-    message: str = Field(..., description="The user's message")
+    message: str = Field(..., min_length=1, max_length=4000, description="The user's message")
     session_id: Optional[str] = Field(
         default="default",
+        min_length=1,
+        max_length=128,
         description="Session ID for conversation continuity"
     )
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Message cannot be empty or whitespace")
+        return v.strip()
 
 
 class ChatResponse(BaseModel):
