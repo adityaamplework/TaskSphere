@@ -7,9 +7,10 @@ All endpoints are fully async.
 
 from typing import Optional, List
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from src.main import chat, get_conversation_state, clear_conversation
+from src.main import chat, stream_chat, get_conversation_state, clear_conversation
 
 
 router = APIRouter(prefix="/api/v1", tags=["chat"])
@@ -103,6 +104,23 @@ async def send_chat_message(request: ChatRequest):
             status_code=500,
             detail=f"Error processing message: {str(e)}"
         )
+
+
+@router.post("/chat/stream")
+async def stream_chat_message(request: ChatRequest):
+    """Stream agent response chunks as Server-Sent Events."""
+    async def event_generator():
+        try:
+            async for chunk in stream_chat(
+                user_input=request.message,
+                thread_id=request.session_id or "default",
+            ):
+                yield f"data: {chunk}\n\n"
+            yield "data: [DONE]\n\n"
+        except Exception as exc:
+            yield f"data: [ERROR] {str(exc)}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 
 @router.get("/chat/{session_id}/history", response_model=ConversationHistoryResponse)
