@@ -197,12 +197,17 @@ async def clear_session(session_id: str):
 @router.get("/health")
 async def health_check():
     """
-    Health check endpoint.
-
-    Returns the status of the API and agent.
+    Health check endpoint with live dataset diagnostics.
     """
+    from datetime import datetime, timezone
+    from src.services.employee_service import EmployeeService
+    from src.services.task_service import TaskService
+
     return {
         "status": "healthy",
         "service": "TaskSphere Agent API",
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "employees_loaded": len(EmployeeService().load_employees()),
+        "tasks_loaded": len(TaskService().load_tasks()),
     }
