@@ -9,6 +9,7 @@ All operations are fully async.
 """
 
 import asyncio
+import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -83,6 +84,15 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+@app.middleware("http")
+async def add_process_time_header(request: Request, call_next):
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start_time) * 1000
+    response.headers["X-Process-Time"] = f"{elapsed_ms:.2f}ms"
+    return response
+
 
 # Add CORS middleware
 app.add_middleware(
