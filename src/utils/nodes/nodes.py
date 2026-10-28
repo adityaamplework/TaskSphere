@@ -34,12 +34,27 @@ from src.utils.tools.tools import (
 from src.configs.config import OPENAI_API_KEY, MODEL_NAME, MODEL_TEMPERATURE
 
 
-# Initialize LLM
-llm = ChatOpenAI(
-    model=MODEL_NAME,
-    temperature=MODEL_TEMPERATURE,
-    api_key=OPENAI_API_KEY
-)
+_llm_instance: Optional[ChatOpenAI] = None
+
+
+def get_llm() -> ChatOpenAI:
+    """Lazily construct the ChatOpenAI client so helpers can be tested without an API key."""
+    global _llm_instance
+    if _llm_instance is None:
+        _llm_instance = ChatOpenAI(
+            model=MODEL_NAME,
+            temperature=MODEL_TEMPERATURE,
+            api_key=OPENAI_API_KEY,
+        )
+    return _llm_instance
+
+
+class _LazyLLMProxy:
+    def __getattr__(self, item):
+        return getattr(get_llm(), item)
+
+
+llm = _LazyLLMProxy()
 
 
 def _get_conversation_context(state: ConversationState) -> str:
