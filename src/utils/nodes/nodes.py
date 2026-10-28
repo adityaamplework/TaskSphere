@@ -60,19 +60,23 @@ def _get_conversation_context(state: ConversationState) -> str:
 
 
 def _parse_json_response(response: str) -> Dict[str, Any]:
-    """Parse JSON from LLM response, handling markdown code blocks."""
-    # Remove markdown code blocks if present
-    clean = response.strip()
-    if clean.startswith("```json"):
-        clean = clean[7:]
-    elif clean.startswith("```"):
-        clean = clean[3:]
-    if clean.endswith("```"):
-        clean = clean[:-3]
+    """Parse JSON from LLM response, handling markdown code blocks and extra prose."""
+    clean = (response or "").strip()
+    if "```json" in clean:
+        clean = clean.split("```json", 1)[1].split("```", 1)[0].strip()
+    elif "```" in clean:
+        clean = clean.split("```", 1)[1].split("```", 1)[0].strip()
 
     try:
-        return json.loads(clean.strip())
+        return json.loads(clean)
     except json.JSONDecodeError:
+        start = clean.find("{")
+        end = clean.rfind("}")
+        if start != -1 and end > start:
+            try:
+                return json.loads(clean[start : end + 1])
+            except json.JSONDecodeError:
+                pass
         return {"error": "Failed to parse response", "raw": response}
 
 
