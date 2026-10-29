@@ -114,16 +114,16 @@ async def understand_user(state: ConversationState) -> Dict[str, Any]:
 
     user_message = last_message.content
 
+    def _fmt(val: Any) -> str:
+        return json.dumps(val) if val else "None"
+
     # Build the prompt with context
     prompt = INTENT_UNDERSTANDING_PROMPT.format(
         conversation_context=_get_conversation_context(state),
-        current_task=json.dumps(state.get("current_task")) if state.get(
-            "current_task") else "None",
-        current_employee=json.dumps(state.get("current_employee")) if state.get(
-            "current_employee") else "None",
-        pending_action=json.dumps(state.get("pending_action")) if state.get(
-            "pending_action") else "None",
-        awaiting_confirmation=state.get("awaiting_confirmation", False),
+        current_task=_fmt(state.get("current_task")),
+        current_employee=_fmt(state.get("current_employee")),
+        pending_action=_fmt(state.get("pending_action")),
+        awaiting_confirmation=bool(state.get("awaiting_confirmation", False)),
         user_message=user_message
     )
 
