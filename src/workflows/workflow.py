@@ -56,8 +56,10 @@ def route_after_action(state: ConversationState) -> str:
     """
     Route after an action node - usually to response generator.
     """
-    next_node = state.get("next_node")
+    if state.get("error"):
+        return "respond"
 
+    next_node = state.get("next_node")
     if next_node == "respond":
         return "respond"
     elif next_node:
