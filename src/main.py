@@ -81,11 +81,16 @@ async def clear_conversation(thread_id: str) -> bool:
         thread_id: The conversation thread ID to clear
 
     Returns:
-        True if successful, False otherwise
+        True if cleared or not present, False on error
     """
-    # Note: MemorySaver doesn't support deletion, but we can start fresh
-    # by using a new thread_id or implementing a different checkpointer
-    return True
+    try:
+        checkpointer = getattr(chatbot, "checkpointer", None)
+        storage = getattr(checkpointer, "storage", None)
+        if isinstance(storage, dict) and thread_id in storage:
+            del storage[thread_id]
+        return True
+    except Exception:
+        return False
 
 
 async def stream_chat(
