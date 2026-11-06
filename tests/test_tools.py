@@ -64,5 +64,41 @@ class TestToolsEmployeeLookup(unittest.TestCase):
         self.assertEqual(res["recommended"]["id"], "emp_1")
 
 
+    def test_assign_and_update_task_adjusts_workload(self):
+        assign_res = json.loads(
+            tools.assign_task_to_employee.invoke({
+                "task_name": "Optimize DB query",
+                "employee_id": "emp_1",
+                "employee_name": "Aarav Sharma",
+                "priority": "high",
+            })
+        )
+        self.assertTrue(assign_res["success"])
+
+        emp_res = json.loads(tools.get_employee_by_id.invoke({"employee_id": "emp_1"}))
+        self.assertEqual(emp_res["employee"]["workload"], 45)
+
+        update_res = json.loads(
+            tools.update_task_status.invoke({
+                "task_name": "Optimize DB query",
+                "new_status": "completed",
+            })
+        )
+        self.assertTrue(update_res["success"])
+        emp_after = json.loads(tools.get_employee_by_id.invoke({"employee_id": "emp_1"}))
+        self.assertEqual(emp_after["employee"]["workload"], 30)
+
+    def test_unassign_task_resets_status_to_pending(self):
+        tools.assign_task_to_employee.invoke({
+            "task_name": "API Audit",
+            "employee_id": "emp_1",
+            "employee_name": "Aarav Sharma",
+        })
+        res = json.loads(tools.unassign_task.invoke({"task_name": "API Audit"}))
+        self.assertTrue(res["success"])
+        self.assertEqual(res["task"]["status"], "pending")
+        self.assertIsNone(res["task"]["assigned_to"])
+
+
 if __name__ == "__main__":
     unittest.main()
