@@ -38,5 +38,47 @@ class TestTaskService(unittest.TestCase):
         self.assertFalse(self.service.delete_task("nonexistent"))
 
 
+class TestEmployeeService(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.service = EmployeeService(self.tmp.name)
+        self.service.save_employees([
+            {
+                "id": "e1",
+                "name": "Dev One",
+                "department": "Engineering",
+                "skills": ["Python", "LangGraph"],
+                "workload": 90,
+                "availability": "busy",
+                "performance_rating": 4.9,
+            },
+            {
+                "id": "e2",
+                "name": "Dev Two",
+                "department": "Engineering",
+                "skills": ["Python", "FastAPI"],
+                "workload": 20,
+                "availability": "available",
+                "performance_rating": 4.4,
+            },
+        ])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_workload_clamping_and_availability_flip(self):
+        emp = self.service.adjust_workload("e2", 75)
+        self.assertEqual(emp["workload"], 95)
+        self.assertEqual(emp["availability"], "busy")
+
+        emp_low = self.service.adjust_workload("e2", -200)
+        self.assertEqual(emp_low["workload"], 0)
+        self.assertEqual(emp_low["availability"], "available")
+
+    def test_recommendation_penalizes_busy_high_workload(self):
+        ranked = self.service.recommend_for_task("FastAPI backend", ["Python"])
+        self.assertEqual(ranked[0]["id"], "e2")
+
+
 if __name__ == "__main__":
     unittest.main()
