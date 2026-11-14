@@ -55,5 +55,30 @@ class TestTaskSphereAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(body["average_workload"], 35.0)
 
 
+    async def test_task_crud_lifecycle(self):
+        async with httpx.AsyncClient(transport=self.transport, base_url="http://test") as client:
+            create = await client.post(
+                "/api/v1/tasks",
+                json={"name": "Implement rate limiter", "assigned_to": "emp_001", "priority": "high"},
+            )
+            self.assertEqual(create.status_code, 201)
+            task_id = create.json()["id"]
+            self.assertEqual(create.json()["assigned_to_name"], "Priya Patel")
+
+            listed = await client.get("/api/v1/tasks?priority=high")
+            self.assertEqual(listed.status_code, 200)
+            self.assertEqual(listed.json()["total"], 1)
+
+            patched = await client.patch(f"/api/v1/tasks/{task_id}", json={"status": "in_progress"})
+            self.assertEqual(patched.status_code, 200)
+            self.assertEqual(patched.json()["status"], "in_progress")
+
+            deleted = await client.delete(f"/api/v1/tasks/{task_id}")
+            self.assertEqual(deleted.status_code, 200)
+
+            missing = await client.get(f"/api/v1/tasks/{task_id}")
+            self.assertEqual(missing.status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main()
