@@ -80,5 +80,22 @@ class TestTaskSphereAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(missing.status_code, 404)
 
 
+    async def test_employee_list_and_recommendation(self):
+        async with httpx.AsyncClient(transport=self.transport, base_url="http://test") as client:
+            res = await client.get("/api/v1/employees?skill=FastAPI")
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["total"], 1)
+
+            rec = await client.post(
+                "/api/v1/employees/recommend",
+                json={"task_name": "Build FastAPI service", "required_skills": ["Python"]},
+            )
+            self.assertEqual(rec.status_code, 200)
+            self.assertEqual(rec.json()["recommended"]["id"], "emp_001")
+
+            not_found = await client.get("/api/v1/employees/unknown_id")
+            self.assertEqual(not_found.status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main()
