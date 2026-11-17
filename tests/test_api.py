@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import AsyncMock, patch
 import httpx
 
 from app import app
@@ -95,6 +96,19 @@ class TestTaskSphereAPI(unittest.IsolatedAsyncioTestCase):
 
             not_found = await client.get("/api/v1/employees/unknown_id")
             self.assertEqual(not_found.status_code, 404)
+
+
+    async def test_chat_blank_message_rejected(self):
+        async with httpx.AsyncClient(transport=self.transport, base_url="http://test") as client:
+            res = await client.post("/api/v1/chat", json={"message": "   ", "session_id": "s1"})
+            self.assertEqual(res.status_code, 422)
+
+    async def test_chat_mocked_response(self):
+        with patch("src.api.routes.api_routes.chat", new=AsyncMock(return_value="Task assigned!")):
+            async with httpx.AsyncClient(transport=self.transport, base_url="http://test") as client:
+                res = await client.post("/api/v1/chat", json={"message": "Assign API task", "session_id": "s1"})
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(res.json()["response"], "Task assigned!")
 
 
 if __name__ == "__main__":
