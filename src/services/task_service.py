@@ -47,9 +47,11 @@ class TaskService:
         """Return tasks filtered by optional criteria."""
         tasks = self.load_tasks()
         if status:
-            tasks = [t for t in tasks if t.get("status", "").lower() == status.lower()]
+            norm_status = status.strip().lower()
+            tasks = [t for t in tasks if t.get("status", "").lower() == norm_status]
         if priority:
-            tasks = [t for t in tasks if t.get("priority", "").lower() == priority.lower()]
+            norm_priority = priority.strip().lower()
+            tasks = [t for t in tasks if t.get("priority", "").lower() == norm_priority]
         if assigned_to:
             q = assigned_to.lower()
             tasks = [
