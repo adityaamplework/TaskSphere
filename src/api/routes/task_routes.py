@@ -68,6 +68,8 @@ async def create_task(payload: TaskCreateRequest):
 @router.patch("/{task_id}", response_model=TaskResponse)
 async def update_task(task_id: str, payload: TaskUpdateRequest):
     """Update task status, priority, or assignee."""
+    if all(v is None for v in (payload.status, payload.priority, payload.assigned_to, payload.assigned_to_name)):
+        raise HTTPException(status_code=400, detail="At least one field must be provided for update")
     updated = _task_service.update_task(
         task_id=task_id,
         status=payload.status,
