@@ -1,7 +1,7 @@
 """Employee service layer for TaskSphere JSON persistence and lookup."""
 
-import json
 import os
+from src.services.storage import read_json_list, write_json_atomic
 from typing import List, Optional
 
 DEFAULT_DATA_DIR = os.path.join(
@@ -18,20 +18,11 @@ class EmployeeService:
 
     def load_employees(self) -> List[dict]:
         """Load employees safely from JSON storage."""
-        if not os.path.exists(self.employees_file):
-            return []
-        try:
-            with open(self.employees_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                return data if isinstance(data, list) else []
-        except (json.JSONDecodeError, OSError):
-            return []
+        return read_json_list(self.employees_file)
 
     def save_employees(self, employees: List[dict]) -> None:
-        """Persist employees list to JSON storage."""
-        os.makedirs(self.data_dir, exist_ok=True)
-        with open(self.employees_file, "w", encoding="utf-8") as f:
-            json.dump(employees, f, indent=2)
+        """Persist employees list to JSON storage atomically."""
+        write_json_atomic(self.employees_file, employees)
 
     def list_employees(
         self,

@@ -1,7 +1,7 @@
 """Task service layer for TaskSphere JSON persistence and querying."""
 
-import json
 import os
+from src.services.storage import read_json_list, write_json_atomic
 import uuid
 from datetime import datetime
 from typing import List, Optional
@@ -23,20 +23,11 @@ class TaskService:
 
     def load_tasks(self) -> List[dict]:
         """Load all tasks from JSON storage safely."""
-        if not os.path.exists(self.tasks_file):
-            return []
-        try:
-            with open(self.tasks_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                return data if isinstance(data, list) else []
-        except (json.JSONDecodeError, OSError):
-            return []
+        return read_json_list(self.tasks_file)
 
     def save_tasks(self, tasks: List[dict]) -> None:
-        """Persist task list to JSON storage."""
-        os.makedirs(self.data_dir, exist_ok=True)
-        with open(self.tasks_file, "w", encoding="utf-8") as f:
-            json.dump(tasks, f, indent=2)
+        """Persist task list to JSON storage atomically."""
+        write_json_atomic(self.tasks_file, tasks)
 
     def list_tasks(
         self,
