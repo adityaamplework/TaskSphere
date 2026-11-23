@@ -1,7 +1,7 @@
 [project]
 name = "tasksphere"
 version = "0.1.0"
-description = "Add your description here"
+description = "Conversational AI task management & employee allocation backend built with FastAPI and LangGraph"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
