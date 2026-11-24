@@ -20,3 +20,17 @@ A context-aware, conversational AI task management and employee workload allocat
    ```bash
    python app.py
    ```
+
+## Key API Endpoints
+
+- `POST /api/v1/chat` — Send a conversational message to the TaskSphere agent
+- `POST /api/v1/chat/stream` — Stream agent responses via SSE
+- `GET /api/v1/tasks` / `POST /api/v1/tasks` / `PATCH /api/v1/tasks/{task_id}` / `DELETE /api/v1/tasks/{task_id}`
+- `GET /api/v1/employees` / `POST /api/v1/employees/recommend`
+- `GET /api/v1/stats` & `GET /api/v1/health`
+
+## Running Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
