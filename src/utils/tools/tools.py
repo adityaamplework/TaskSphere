@@ -264,6 +264,22 @@ def get_all_tasks(status_filter: Optional[str] = None) -> str:
     })
 
 
+@tool
+def search_tasks_by_assignee(assignee: str) -> str:
+    """
+    Search tasks assigned to a given employee ID or name.
+
+    Args:
+        assignee: Employee ID or partial name
+    """
+    matches = _get_task_service().list_tasks(assigned_to=assignee)
+    return json.dumps({
+        "assignee": assignee,
+        "tasks": matches,
+        "count": len(matches),
+    })
+
+
 # =============================================================================
 # TOOL COLLECTION
 # =============================================================================
@@ -307,6 +323,7 @@ ALL_TOOLS = [
     find_best_employee_for_task,
     assign_task_to_employee,
     unassign_task,
+    search_tasks_by_assignee,
     get_task_status,
     update_task_status,
     get_all_tasks
