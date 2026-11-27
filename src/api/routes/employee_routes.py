@@ -16,9 +16,9 @@ _employee_service = EmployeeService()
 
 @router.get("", response_model=EmployeeListResponse)
 async def list_employees(
-    department: Optional[str] = Query(default=None),
-    availability: Optional[str] = Query(default=None),
-    skill: Optional[str] = Query(default=None),
+    department: Optional[str] = Query(default=None, max_length=64),
+    availability: Optional[str] = Query(default=None, max_length=32),
+    skill: Optional[str] = Query(default=None, max_length=64),
 ):
     """List employees with optional department, availability, and skill filters."""
     employees = _employee_service.list_employees(

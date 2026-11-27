@@ -19,9 +19,9 @@ _employee_service = EmployeeService()
 
 @router.get("", response_model=TaskListResponse)
 async def list_tasks(
-    status_filter: Optional[str] = Query(default=None, alias="status"),
-    priority: Optional[str] = Query(default=None),
-    assigned_to: Optional[str] = Query(default=None),
+    status_filter: Optional[str] = Query(default=None, alias="status", max_length=32),
+    priority: Optional[str] = Query(default=None, max_length=32),
+    assigned_to: Optional[str] = Query(default=None, max_length=64),
 ):
     """List tasks with optional status, priority, and assignee filters."""
     tasks = _task_service.list_tasks(
