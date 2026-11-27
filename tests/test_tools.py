@@ -100,5 +100,16 @@ class TestToolsEmployeeLookup(unittest.TestCase):
         self.assertIsNone(res["task"]["assigned_to"])
 
 
+    def test_search_tasks_by_assignee(self):
+        tools.assign_task_to_employee.invoke({
+            "task_name": "Cache Layer",
+            "employee_id": "emp_1",
+            "employee_name": "Aarav Sharma",
+        })
+        res = json.loads(tools.search_tasks_by_assignee.invoke({"assignee": "Aarav"}))
+        self.assertEqual(res["count"], 1)
+        self.assertEqual(res["tasks"][0]["name"], "Cache Layer")
+
+
 if __name__ == "__main__":
     unittest.main()
