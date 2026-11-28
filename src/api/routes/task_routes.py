@@ -69,7 +69,7 @@ async def create_task(payload: TaskCreateRequest):
 async def update_task(task_id: str, payload: TaskUpdateRequest):
     """Update task status, priority, or assignee."""
     if all(v is None for v in (payload.status, payload.priority, payload.assigned_to, payload.assigned_to_name)):
-        raise HTTPException(status_code=400, detail="At least one field must be provided for update")
+        raise HTTPException(status_code=400, detail="Validation failed: provide at least one field to update")
     updated = _task_service.update_task(
         task_id=task_id,
         status=payload.status,
