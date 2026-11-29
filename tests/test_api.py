@@ -111,5 +111,14 @@ class TestTaskSphereAPI(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(res.json()["response"], "Task assigned!")
 
 
+    async def test_empty_patch_returns_400_and_long_filter_returns_422(self):
+        async with httpx.AsyncClient(transport=self.transport, base_url="http://test") as client:
+            bad_patch = await client.patch("/api/v1/tasks/any_id", json={})
+            self.assertEqual(bad_patch.status_code, 400)
+
+            long_query = await client.get("/api/v1/tasks?priority=" + ("x" * 40))
+            self.assertEqual(long_query.status_code, 422)
+
+
 if __name__ == "__main__":
     unittest.main()
