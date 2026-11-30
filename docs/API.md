@@ -24,7 +24,7 @@ Clears the session state from memory.
 
 ## Task & Employee Endpoints
 
-- `GET /tasks?status=&priority=&assigned_to=`
+- `GET /tasks?status=&priority=&assigned_to=` (case-insensitive filters; `assigned_to` matches ID or partial employee name)
 - `POST /tasks`
 - `PATCH /tasks/{task_id}`
 - `DELETE /tasks/{task_id}`
