@@ -81,7 +81,7 @@ app = FastAPI(
     
     The same session_id maintains conversation context across messages.
     """,
-    version="1.0.0",
+    version="1.2.0",
     lifespan=lifespan
 )
 
@@ -125,7 +125,7 @@ async def root():
     """Root endpoint with API information."""
     return {
         "name": "TaskSphere Agent API",
-        "version": "1.0.0",
+        "version": "1.2.0",
         "description": "Context-aware, decision-making conversational agent",
         "docs": "/docs",
         "health": "/api/v1/health"
